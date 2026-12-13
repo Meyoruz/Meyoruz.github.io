@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Me'yor</title>
-<meta name="claude:search" content="Me'yor: shaxsiy moliya va kaloriya hisobi bitta saytda. Moliya bo'limida kirim, chiqim, qarzlar, oylik hisobot va sun'iy intellekt tavsiyasi; kaloriya bo'limida taom rasmidan kaloriya aniqlash va ovqat kundaligi. To'q grafit fonda to'q sariq urg'uli, jiddiy, intizomga chorlovchi ko'rinish; byudjet ilovasi va kaloriya trekeri.">
+<meta name="description" content="Me'yor — shaxsiy moliya va kaloriya hisobi bitta joyda: kirim-chiqim, qarzlar, hisobotlar, kunlik kaloriya me'yori va vazn maqsadi. O'zbek tilida, bepul.">
+<meta property="og:title" content="Me'yor — moliya va kaloriya hisobi">
+<meta property="og:description" content="Pulingiz va ovqatlanishingiz ustidan nazorat. Har kuni, me'yorida.">
+<meta name="theme-color" content="#111315">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -24,6 +27,31 @@ section{padding:28px 0}.view{display:none}.view.on{display:block}
 </style>
 </head>
 <body>
+<style>
+body:not(.in) .nav,body:not(.in) .view,body:not(.in) #fb,body:not(.in) #st{display:none!important}
+#auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(120% 60% at 50% 0%,#2a1a0e 0%,var(--bg) 60%)}
+#auth .card{width:100%;max-width:420px}
+#auth h1{font-size:clamp(40px,10vw,56px);font-weight:800;letter-spacing:-.03em;margin:0}#auth h1 i{color:var(--acc);font-style:normal}
+#auth .lead{color:var(--mut);margin:8px 0 22px;font-size:17px}
+#aseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:14px}
+#aseg button{background:none;color:var(--mut)}#aseg button.on{background:var(--acc);color:#111}
+#aform{display:grid;gap:10px}#aform .pw{position:relative}#aform .pw button{position:absolute;right:4px;top:4px;min-height:36px;padding:0 10px;font-size:14px;background:var(--soft)}
+#amsg{min-height:22px;margin:4px 0 0;color:var(--pf);font-weight:700}
+#auth .feat{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}#auth .feat span{background:var(--soft);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--mut)}
+</style>
+<div id="auth"><div class="card">
+  <h1>Me'yor<i>.</i></h1>
+  <p class="lead">Pulingiz va ovqatlanishingiz ustidan nazorat. Har kuni, me'yorida.</p>
+  <div id="aseg"><button class="on" data-m="in" type="button">Kirish</button><button data-m="up" type="button">Ro'yxatdan o'tish</button></div>
+  <form id="aform" novalidate>
+    <div id="anrow" style="display:none"><label for="anm">Ismingiz</label><input id="anm" autocomplete="name"></div>
+    <div><label for="aem">Email</label><input id="aem" type="email" inputmode="email" autocomplete="email" required></div>
+    <div><label for="apw">Parol</label><div class="pw"><input id="apw" type="password" autocomplete="current-password" minlength="6" required><button type="button" id="apwt">Ko'rsatish</button></div></div>
+    <button class="btn" id="ago" style="min-height:52px;font-size:17px">Kirish</button>
+    <p id="amsg" role="status"></p>
+  </form>
+  <div class="feat"><span>Kirim va chiqim</span><span>Qarzlar</span><span>Hisobotlar</span><span>Kaloriya</span><span>Vazn maqsadi</span></div>
+</div></div>
 
 <style>
 .nav{position:sticky;top:0;z-index:5;background:rgba(17,19,21,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -341,7 +369,7 @@ textarea{min-height:110px}
   <button class="btn" id="fbsend" style="margin-top:10px;width:100%">Yuborish</button>
   <p class="mut" id="fbm" style="margin:10px 0 0"></p>
 </div></section>
-<p class="mut" id="st">Ma'lumotlar shu qurilmada saqlanadi.</p>
+<div class="mut" id="st"><span id="stt"></span><br><span id="uemail"></span> · <button class="lnk" id="logout">Chiqish</button></div>
 
 <style>
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:10px;z-index:9;max-width:calc(100% - 32px);font-weight:700}
@@ -349,6 +377,7 @@ textarea{min-height:110px}
 </style>
 <div id="toast"><span id="tt"></span><button id="tu">Qaytarish</button></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -364,13 +393,18 @@ const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
 const num=s=>parseFloat(String(s).replace(/[^\d.,]/g,'').replace(',','.'))||0;
 const uid0=()=>Date.now()+''+Math.random().toString(36).slice(2,6);
 
-/* ---------- saqlash ---------- */
-const K='kaloriya1:';
-const local={get(k){try{return JSON.parse(localStorage.getItem(K+k))}catch(e){return null}},set(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}}};
-let db=null,uid=null,qw=Promise.resolve(),smp=null;
-const ref=k=>db.doc('data/users/'+uid+'/'+k);
-function save(k,v){local.set(k,v);if(db&&uid){qw=qw.then(()=>ref(k).set({v:JSON.stringify(v)})).catch(()=>{})}}
-async function load(k){let v=local.get(k);if(db&&uid){try{const s=await ref(k).get();if(s.exists){v=JSON.parse(s.data().v);local.set(k,v)}else if(v!=null&&!(s.metadata&&s.metadata.fromCache)){save(k,v)}}catch(e){}}return v}
+/* ---------- saqlash (Supabase) ---------- */
+const SB_URL='https://ncsykczdunabxbdbwgpu.supabase.co',SB_KEY='sb_publishable_U5l-IX_eV4rMwy8uFCiU0A_6-tlRFVw';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+let uid=null,db=null,smp=null,qw=Promise.resolve(),netOk=true;
+const mem={};
+const K=()=>'meyor:'+uid+':';
+const local={get(k){if(k in mem)return mem[k];try{return JSON.parse(localStorage.getItem(K()+k))}catch(e){return null}},set(k,v){try{localStorage.setItem(K()+k,JSON.stringify(v))}catch(e){}}};
+function save(k,v){mem[k]=v;local.set(k,v);if(!sb||!uid)return;
+  qw=qw.then(async()=>{const {error}=await sb.from('kv').upsert({user_id:uid,key:k,value:v,updated_at:new Date().toISOString()});if(error)throw error;if(!netOk){netOk=true;stLine()}})
+   .catch(e=>{console.warn(e);netOk=false;stLine()})}
+async function load(k){return local.get(k)}
+async function loadAll(){const {data,error}=await sb.from('kv').select('key,value').range(0,4999);if(error)throw error;for(const r of data){mem[r.key]=r.value;local.set(r.key,r.value)}}
 
 let tt=null,undoFn=null;
 function toast(msg,undo){$('#tt').textContent=msg;undoFn=undo||null;$('#tu').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>{$('#toast').style.display='none';undoFn=null},4500)}
@@ -386,7 +420,7 @@ const CAT_IN=['Maosh','Biznes','Qo\'shimcha ish','Sovg\'a','Qarz qaytdi','Boshqa
 const WD=['Ya','Du','Se','Ch','Pa','Ju','Sh'];
 const mk=d=>'t'+d.getFullYear()+'-'+pad(d.getMonth()+1);
 const txc={},loaded=new Set();
-let per='month',pcur=today(),debts=local.get('debts')||{items:[]},fset=local.get('fset')||{limit:0},ttype='out',dview='owe',chartSum=[];
+let per='month',pcur=today(),debts={items:[]},fset={limit:0},ttype='out',dview='owe',chartSum=[];
 const getM=k=>txc[k]||(txc[k]=local.get(k)||{items:[]});
 async function fetchM(k){if(db&&uid&&!loaded.has(k)){const v=await load(k);if(v)txc[k]=v;loaded.add(k)}return getM(k)}
 $('#td').value=ds(today());
@@ -558,11 +592,11 @@ const F=[
 ];
 const FOODS=F.map(a=>({n:a[0],k:a[1],p:a[2],f:a[3],c:a[4],u:a[5],g:a[6]}));
 const MEALS=['Nonushta','Tushlik','Kechki ovqat','Gazak'];
-let cur=today(),prof=local.get('profile'),my=local.get('my')||[],day=local.get('d'+ds(cur))||{items:[]},sel=null;
+let cur=today(),prof=null,my=[],day={items:[]},sel=null;
 
 function tot(items){return items.reduce((a,i)=>({k:a.k+i.k,p:a.p+i.p,f:a.f+i.f,c:a.c+i.c}),{k:0,p:0,f:0,c:0})}
 const GOALS={lose:['Ozish','Kaloriya tanqisligi, oqsil yuqori — yog\' ketadi, mushak saqlanadi.'],keep:['Vaznni ushlash','Sarf qancha bo\'lsa, shuncha yeysiz. Barqarorlik rejimi.'],gain:['Mushak yig\'ish','Biroz ortiqcha kaloriya va ko\'p oqsil. Sport mashg\'ulotlari bilan birga.'],health:['Sog\'lom ovqatlanish','Vazn emas, sifat muhim: muvozanatli oqsil, yog\', uglevod.']};
-let weights=local.get('weights')||{items:[]},weekAvg=0;
+let weights={items:[]},weekAvg=0;
 const curW=()=>{const w=weights.items;return w.length?w[w.length-1].w:(prof?prof.wt:0)};
 function targets(){
   if(!prof)return null;
@@ -789,44 +823,67 @@ $('#fbs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!
 $('#fbsend').addEventListener('click',async()=>{
   const text=$('#fbt').value.trim();if(!text&&!fbr){$('#fbt').focus();return}
   const name=$('#fbn').value.trim().slice(0,60);
-  if(!db||!uid){$('#fbm').textContent='Fikr yuborish uchun Claude akkauntingiz bilan kiring. Yoki matnni nusxalab, sayt muallifiga yuboring.';return}
   $('#fbsend').disabled=true;
   try{
-    const r=db.doc('feedback/'+uid);let msgs=[];
-    try{const s=await r.get();if(s.exists)msgs=(s.data().msgs||[]).slice(-30)}catch(e){}
-    msgs.push({t:new Date().toLocaleString('uz-UZ'),r:fbr,text:text.slice(0,2000)});
-    await r.set({name,msgs});
+    const {error}=await sb.from('feedback').insert({user_id:uid,name,rating:fbr||null,text:text.slice(0,2000)});if(error)throw error;
     $('#fbt').value='';fbr=0;[...$('#fbs').children].forEach(x=>x.classList.remove('on'));
     $('#fbm').textContent='Rahmat! Fikringiz yuborildi.';
-  }catch(e){$('#fbm').textContent='Yuborib bo\'lmadi: sizda faqat ko\'rish huquqi bor. Matnni nusxalab, sayt muallifiga yuboring.'}
+  }catch(e){$('#fbm').textContent='Yuborib bo\'lmadi, internetni tekshirib, qayta urinib ko\'ring.'}
   finally{$('#fbsend').disabled=false}
 });
 
-/* =============== ISHGA TUSHIRISH =============== */
-renderMoney();refreshMoney();render();search();renderHist();
-
-(async()=>{try{
-  const c=window.claude;if(!c||!c.use)throw 0;
-  const s=await c.use('sample');if(!s)throw 0;
-  const lim=s.limits?await s.limits():{images:true};
-  smp=s;for(const x of ['#aigo','#kaigo']){$(x).disabled=false;$(x).textContent='Tavsiya olish'}
-  if(lim&&lim.images){$('#fbtn').disabled=false;$('#fbtn').textContent='Rasmga olish yoki yuklash'}else throw 1;
-}catch(e){
-  if(!smp){$('#aigo').textContent='Hozircha mavjud emas';$('#kaigo').textContent='Hozircha mavjud emas'}
-  $('#fbtn').textContent='Hozircha mavjud emas';$('#fsub').textContent='Rasm orqali aniqlash Claude akkaunti bilan kirilganda ishlaydi. Qolgan hamma narsa odatdagidek ishlaydi.';
-}})();
-
-(async()=>{try{
-  const c=window.claude;if(!c||!c.use)return;
-  const [d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;
-  const id=await u.id();if(!id)return;db=d;uid=id;
-  const key=ds(cur);
-  prof=(await load('profile'))||prof;my=(await load('my'))||my;weights=(await load('weights'))||weights;
-  const v=await load('d'+key);if(ds(cur)===key&&v)day=v;
-  debts=(await load('debts'))||debts;fset=(await load('fset'))||fset;loaded.clear();await refreshMoney();
-  $('#st').textContent='Ma\'lumotlar Claude hisobingizda saqlanadi — boshqa qurilmada ham ochiladi.';
-  renderMoney();render();search();renderHist();
-}catch(e){}})();
+/* =============== AKKAUNT VA ISHGA TUSHIRISH =============== */
+for(const x of ['#aigo','#kaigo']){$(x).textContent='Tez orada'}
+$('#fbtn').textContent='Tez orada';$('#fsub').textContent='Rasm orqali aniqlash keyingi yangilanishda qo\'shiladi. Hozircha qidiruv yoki qo\'lda kiriting.';
+function stLine(){$('#stt').textContent=netOk?'Ma\'lumotlaringiz akkauntingizda saqlanadi.':'Internet aloqasi yo\'q: o\'zgarishlar shu qurilmada turibdi, aloqa tiklangach saqlanadi.'}
+function initState(){
+  for(const k in txc)delete txc[k];loaded.clear();
+  cur=today();pcur=today();
+  prof=local.get('profile');my=local.get('my')||[];weights=local.get('weights')||{items:[]};
+  day=local.get('d'+ds(cur))||{items:[]};debts=local.get('debts')||{items:[]};fset=local.get('fset')||{limit:0};
+  renderMoney();render();search();renderHist();stLine();
+}
+async function enter(user){
+  if(uid===user.id)return;uid=user.id;
+  $('#uemail').textContent=user.email||'';
+  document.body.classList.add('in');$('#auth').style.display='none';
+  try{await loadAll()}catch(e){netOk=false}
+  initState();show();
+}
+let amode='in';
+function setMode(m){amode=m;[...$('#aseg').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#anrow').style.display=m==='up'?'':'none';$('#ago').textContent=m==='up'?'Ro\'yxatdan o\'tish':'Kirish';
+  $('#apw').autocomplete=m==='up'?'new-password':'current-password';$('#amsg').textContent=''}
+$('#aseg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+$('#apwt').addEventListener('click',()=>{const p=$('#apw');p.type=p.type==='password'?'text':'password';$('#apwt').textContent=p.type==='password'?'Ko\'rsatish':'Yashirish'});
+function authErr(e){const m=String(e&&e.message||e);
+  if(/Invalid login/i.test(m))return 'Email yoki parol noto\'g\'ri.';
+  if(/already registered|already been registered/i.test(m))return 'Bu email bilan akkaunt bor. "Kirish" bo\'limidan kiring.';
+  if(/at least 6|Password should/i.test(m))return 'Parol kamida 6 belgidan iborat bo\'lsin.';
+  if(/not confirmed/i.test(m))return 'Email hali tasdiqlanmagan. Pochtangizdagi xatni oching.';
+  if(/invalid/i.test(m)&&/email/i.test(m))return 'Email manzili noto\'g\'ri yozilgan.';
+  if(/rate limit|too many/i.test(m))return 'Juda ko\'p urinish bo\'ldi. Birozdan keyin qayta urinib ko\'ring.';
+  if(/fetch|network/i.test(m))return 'Internet aloqasini tekshiring.';
+  return 'Xatolik: '+m}
+$('#aform').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb){$('#amsg').textContent='Sayt yuklanmadi, internetni tekshirib sahifani yangilang.';return}
+  const email=$('#aem').value.trim(),password=$('#apw').value,name=$('#anm').value.trim();
+  if(!email||!password){$('#amsg').textContent='Email va parolni kiriting.';return}
+  $('#ago').disabled=true;$('#amsg').textContent='Kuting…';
+  try{
+    if(amode==='up'){
+      const {data,error}=await sb.auth.signUp({email,password,options:{data:{name},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+      if(data.session)await enter(data.session.user);else $('#amsg').textContent='Emailingizga tasdiqlash xati yuborildi. Xatdagi havolani bosib, keyin shu yerdan kiring.';
+    }else{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await enter(data.user)}
+  }catch(err){$('#amsg').textContent=authErr(err)}
+  finally{$('#ago').disabled=false}
+});
+$('#logout').addEventListener('click',async()=>{try{await qw;await sb.auth.signOut()}catch(e){}location.reload()});
+(async()=>{
+  if(!sb){$('#amsg').textContent='Sayt yuklanmadi, internetni tekshirib sahifani yangilang.';return}
+  sb.auth.onAuthStateChange((ev,ses)=>{if(ses&&ses.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))setTimeout(()=>enter(ses.user),0)});
+  const {data}=await sb.auth.getSession();if(data.session)enter(data.session.user);else $('#auth').classList.add('ready');
+})();
 }
 </script>
 </body>
