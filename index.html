@@ -837,8 +837,15 @@ $('#fbsend').addEventListener('click',async()=>{
 });
 
 /* =============== AKKAUNT VA ISHGA TUSHIRISH =============== */
-for(const x of ['#aigo','#kaigo']){$(x).textContent='Tez orada'}
-$('#fbtn').textContent='Tez orada';$('#fsub').textContent='Rasm orqali aniqlash keyingi yangilanishda qo\'shiladi. Hozircha qidiruv yoki qo\'lda kiriting.';
+const blob64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
+async function aiCall(prompt,opts={}){
+  const body={prompt};if(opts.images&&opts.images[0]){body.image=await blob64(opts.images[0]);body.mime=opts.images[0].type||'image/jpeg';body.asJson=true}
+  const {data,error}=await sb.functions.invoke('ai',{body});
+  if(error){let code='error';try{const ctx=error.context;if(ctx&&ctx.status===429)code='rate_limited';else if(ctx&&ctx.json){const j=await ctx.json();if(j.error==='rate_limited')code='rate_limited'}}catch(e){}
+    const err=new Error(error.message||'ai');err.code=code;throw err}
+  const text=(data&&data.text)||'';if(opts.onText)opts.onText({text});return {text,truncated:false};
+}
+function aiOn(){smp=aiCall;for(const x of ['#aigo','#kaigo']){$(x).disabled=false;$(x).textContent='Tavsiya olish'}$('#fbtn').disabled=false;$('#fbtn').textContent='Rasmga olish yoki yuklash'}
 function stLine(){$('#stt').textContent=netOk?'Ma\'lumotlaringiz akkauntingizda saqlanadi.':'Internet aloqasi yo\'q: o\'zgarishlar shu qurilmada turibdi, aloqa tiklangach saqlanadi.'}
 function initState(){
   for(const k in txc)delete txc[k];loaded.clear();
@@ -852,7 +859,7 @@ async function enter(user){
   $('#uemail').textContent=user.email||'';
   document.body.classList.add('in');$('#auth').style.display='none';
   try{await loadAll()}catch(e){netOk=false}
-  initState();show();
+  initState();show();aiOn();
 }
 let amode='in';
 function setMode(m){amode=m;[...$('#aseg').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
